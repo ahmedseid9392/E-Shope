@@ -7,9 +7,10 @@ import { OrderStatusSelect } from "@/components/order-status-select";
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: { customer?: string };
+  searchParams: { customer?: string; page?: string };
 }) {
-  const orders = await getAllOrdersForAdmin(searchParams.customer);
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const { orders, hasNextPage } = await getAllOrdersForAdmin(searchParams.customer, page);
   const customerName =
     searchParams.customer && orders[0]
       ? (orders[0] as any).profiles?.full_name ?? (orders[0] as any).profiles?.email
@@ -98,6 +99,11 @@ export default async function AdminOrdersPage({
           </table>
         </div>
       )}
+      <nav aria-label="Order pages" className="mt-6 flex justify-center gap-4 text-sm">
+        {page > 1 ? <Link href={`/admin/orders?${searchParams.customer ? `customer=${encodeURIComponent(searchParams.customer)}&` : ""}page=${page - 1}`} className="rounded border border-line px-4 py-2">Previous</Link> : <span className="px-4 py-2 text-muted">Previous</span>}
+        <span className="py-2 text-muted">Page {page}</span>
+        {hasNextPage ? <Link href={`/admin/orders?${searchParams.customer ? `customer=${encodeURIComponent(searchParams.customer)}&` : ""}page=${page + 1}`} className="rounded border border-line px-4 py-2">Next</Link> : <span className="px-4 py-2 text-muted">Next</span>}
+      </nav>
     </div>
   );
 }

@@ -19,18 +19,23 @@ async function requireUser() {
  * enough about each order's items (name, thumbnail, quantity) to render a
  * useful summary card without a second round trip per order.
  */
-export async function getOrders() {
+export async function getOrders(page = 1, pageSize = 10) {
   const { supabase, user } = await requireUser();
+  const safePage = Math.max(1, Math.floor(page));
+  const safePageSize = Math.min(50, Math.max(1, Math.floor(pageSize)));
   const { data, error } = await supabase
     .from("orders")
     .select(
       "id, status, total, created_at, shipping_address, order_items(id, quantity, color, size, product:products(name, slug, image_urls))"
     )
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range((safePage - 1) * safePageSize, safePage * safePageSize);
 
   assertNoDbError(error, "getOrders");
-  return data ?? [];
+  const rows = data ?? [];
+  return { orders: rows.slice(0, safePageSize), hasNextPage: rows.length > safePageSize };
 }
 
 export async function getOrderById(orderId: string) {
@@ -131,7 +136,7 @@ export async function getOrderForAdmin(orderId: string) {
 
 /** `customerId` narrows to one customer's orders — used by the "View orders"
  *  link on the admin Customers page. Omit it for the full order list. */
-export async function getAllOrdersForAdmin(customerId?: string) {
+export async function getAllOrdersForAdmin(customerId?: string, page = 1, pageSize = 20) {
   const { supabase, user } = await requireUser();
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -144,14 +149,20 @@ export async function getAllOrdersForAdmin(customerId?: string) {
   let query = supabase
     .from("orders")
     .select("id, status, total, created_at, user_id, profiles(full_name, email)")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
 
   if (customerId) query = query.eq("user_id", customerId);
+
+  const safePage = Math.max(1, Math.floor(page));
+  const safePageSize = Math.min(50, Math.max(1, Math.floor(pageSize)));
+  query = query.range((safePage - 1) * safePageSize, safePage * safePageSize);
 
   const { data, error } = await query;
 
   assertNoDbError(error, "getAllOrdersForAdmin");
-  return data ?? [];
+  const rows = data ?? [];
+  return { orders: rows.slice(0, safePageSize), hasNextPage: rows.length > safePageSize };
 }
 
 export async function updateOrderStatus(orderId: string, status: string) {

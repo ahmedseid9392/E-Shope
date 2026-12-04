@@ -1,11 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { assertNoDbError, dbErrorMessage } from "@/lib/errors";
 import { productSchema, parseListInput } from "@/lib/validations/product";
 import { isOnSale } from "@/lib/sale";
+import { unstable_cache } from "next/cache";
+import { PRODUCT_PAGE_SIZE } from "@/lib/constants";
 
 export type ProductListParams = {
   q?: string;
@@ -15,6 +17,7 @@ export type ProductListParams = {
   availability?: "in_stock";
   sale?: "only";
   sort?: "newest" | "price_asc" | "price_desc";
+  page?: number;
 };
 
 export type ProductWithRating<T> = T & { avg_rating: number | null; review_count: number };
@@ -56,7 +59,8 @@ async function attachRatings<T extends { id: string }>(
 
 export async function listProducts(params: ProductListParams = {}) {
   const supabase = createClient();
-  let query = supabase.from("products").select("*").eq("is_active", true);
+  const page = Math.max(1, Math.floor(params.page ?? 1));
+  let query = supabase.from("products").select("*", { count: "exact" }).eq("is_active", true);
 
   if (params.q) {
     const { data: matchingCategories } = await supabase
@@ -74,6 +78,13 @@ export async function listProducts(params: ProductListParams = {}) {
   if (params.category) {
     query = query.eq("category_id", params.category);
   }
+  if (params.availability === "in_stock") query = query.gt("stock", 0);
+  if (params.sale === "only") {
+    const now = new Date().toISOString();
+    query = query.not("sale_price", "is", null)
+      .or(`sale_starts_at.is.null,sale_starts_at.lte.${now}`)
+      .or(`sale_ends_at.is.null,sale_ends_at.gte.${now}`);
+  }
   if (params.minPrice !== undefined) {
     query = query.gte("price", params.minPrice);
   }
@@ -83,27 +94,20 @@ export async function listProducts(params: ProductListParams = {}) {
 
   switch (params.sort) {
     case "price_asc":
-      query = query.order("price", { ascending: true });
+      query = query.order("price", { ascending: true }).order("id", { ascending: true });
       break;
     case "price_desc":
-      query = query.order("price", { ascending: false });
+      query = query.order("price", { ascending: false }).order("id", { ascending: true });
       break;
     default:
-      query = query.order("created_at", { ascending: false });
+      query = query.order("created_at", { ascending: false }).order("id", { ascending: true });
   }
 
-  const { data, error } = await query;
+  const from = (page - 1) * PRODUCT_PAGE_SIZE;
+  const { data, error, count } = await query.range(from, from + PRODUCT_PAGE_SIZE - 1);
   assertNoDbError(error, "listProducts");
-  let products = data ?? [];
-
-  if (params.availability === "in_stock") {
-    products = products.filter((product) => product.stock > 0);
-  }
-  if (params.sale === "only") {
-    products = products.filter((product) => isOnSale(product));
-  }
-
-  return attachRatings(products);
+  const products = await attachRatings(data ?? []);
+  return { products, total: count ?? 0, page, pageSize: PRODUCT_PAGE_SIZE };
 }
 
 export async function getProductBySlug(slug: string) {
@@ -144,19 +148,27 @@ export async function getRelatedProducts(categoryId: string | null, excludeId: s
 }
 
 export async function getNewArrivals(limit = 8) {
-  const supabase = createClient();
+  const products = await getCachedNewArrivals(limit);
+  return attachRatings(products);
+}
+
+const getCachedNewArrivals = unstable_cache(async (limit: number) => {
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("products")
     .select("*")
     .eq("is_active", true)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("id", { ascending: true })
+    .limit(Math.min(50, Math.max(1, limit)));
   if (error) console.error("[getNewArrivals]", error.message);
-  return attachRatings(data ?? []);
-}
+  return data ?? [];
+}, ["public-new-arrivals"], { revalidate: 60, tags: ["public-products"] });
 
 export async function getDeals(limit = 8) {
   const supabase = createClient();
+  const now = new Date().toISOString();
   // Fetch broad candidates (has a sale_price at all), then apply the full
   // sale-window check in code — combining "starts_at is null OR in the past"
   // AND "ends_at is null OR in the future" as a single Postgres filter gets
@@ -166,18 +178,30 @@ export async function getDeals(limit = 8) {
     .select("*")
     .eq("is_active", true)
     .not("sale_price", "is", null)
-    .order("created_at", { ascending: false });
+    .or(`sale_starts_at.is.null,sale_starts_at.lte.${now}`)
+    .or(`sale_ends_at.is.null,sale_ends_at.gte.${now}`)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(Math.min(50, Math.max(1, limit)));
 
   if (error) console.error("[getDeals]", error.message);
-  return attachRatings((data ?? []).filter((p) => isOnSale(p)).slice(0, limit));
+  return attachRatings((data ?? []).filter((p) => isOnSale(p)));
 }
 
 export async function getCategories() {
-  const supabase = createClient();
-  const { data, error } = await supabase.from("categories").select("*").order("name");
-  if (error) console.error("[getCategories]", error.message);
-  return data ?? [];
+  return getCachedCategories();
 }
+
+const getCachedCategories = unstable_cache(async () => {
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const supabase = createAdminClient();
+  const { data, error } = await supabase.from("categories").select("*").order("name");
+  if (error) {
+    console.error("[getCategories]", error.message);
+    return [];
+  }
+  return data ?? [];
+}, ["public-categories"], { revalidate: 300, tags: ["categories"] });
 
 /**
  * Active products NOT in excludeIds — used to fill a "you might also like" section
@@ -274,6 +298,7 @@ export async function createProduct(
 
   revalidatePath("/admin/products");
   revalidatePath("/products");
+  revalidateTag("public-products");
   redirect("/admin/products");
 }
 
@@ -343,6 +368,7 @@ export async function updateProduct(
   revalidatePath("/admin/products");
   revalidatePath("/products");
   revalidatePath(`/products/${parsed.data.slug}`);
+  revalidateTag("public-products");
   return { success: true };
 }
 
@@ -354,4 +380,5 @@ export async function deleteProduct(id: string) {
 
   revalidatePath("/admin/products");
   revalidatePath("/products");
+  revalidateTag("public-products");
 }
