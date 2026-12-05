@@ -152,18 +152,30 @@ export async function getNewArrivals(limit = 8) {
   return attachRatings(products);
 }
 
+type NewArrivalProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  sale_price: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
+  stock: number;
+  image_urls: string[] | null;
+};
+
 const getCachedNewArrivals = unstable_cache(async (limit: number) => {
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("products")
-    .select("*")
+    .select("id, name, slug, price, sale_price, sale_starts_at, sale_ends_at, stock, image_urls")
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .order("id", { ascending: true })
     .limit(Math.min(50, Math.max(1, limit)));
   if (error) console.error("[getNewArrivals]", error.message);
-  return data ?? [];
+  return (data ?? []) as NewArrivalProduct[];
 }, ["public-new-arrivals"], { revalidate: 60, tags: ["public-products"] });
 
 export async function getDeals(limit = 8) {
