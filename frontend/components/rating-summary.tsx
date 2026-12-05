@@ -11,13 +11,15 @@ export function RatingSummary({
   size?: number;
   className?: string;
 }) {
-  if (!avgRating || reviewCount === 0) return null;
-
-  const roundedRating = Math.round(avgRating);
+  const hasRating = avgRating !== null && reviewCount > 0;
+  const roundedRating = hasRating ? Math.round(avgRating) : 0;
 
   return (
     <span className={`flex items-center gap-1.5 text-xs text-muted ${className}`}>
-      <span className="flex items-center gap-0.5" aria-label={`${avgRating.toFixed(1)} out of 5 stars`}>
+      <span
+        className="flex items-center gap-0.5"
+        aria-label={hasRating ? `${avgRating.toFixed(1)} out of 5 stars` : "No ratings yet"}
+      >
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
@@ -28,8 +30,14 @@ export function RatingSummary({
           />
         ))}
       </span>
-      <span className="font-medium text-ink">{avgRating.toFixed(1)}</span>
-      <span>({reviewCount})</span>
+      {hasRating ? (
+        <>
+          <span className="font-medium text-ink">{avgRating.toFixed(1)}</span>
+          <span>({reviewCount})</span>
+        </>
+      ) : (
+        <span>No ratings</span>
+      )}
     </span>
   );
 }

@@ -5,14 +5,18 @@ import { formatPrice } from "@/lib/format";
 import { isOnSale } from "@/lib/sale";
 import { DeleteProductButton } from "@/components/delete-product-button";
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({ searchParams }: { searchParams: { page?: string } }) {
+  const page = Math.max(1, Number(searchParams.page) || 1);
   const supabase = createClient();
   const { data: products } = await supabase
     .from("products")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range((page - 1) * 20, page * 20);
 
-  const rows = (products ?? []).map((p) => {
+  const hasNextPage = (products?.length ?? 0) > 20;
+  const rows = (products ?? []).slice(0, 20).map((p) => {
     const active = isOnSale(p);
     const scheduled =
       !active && p.sale_price && p.sale_starts_at && new Date(p.sale_starts_at) > new Date();
@@ -34,6 +38,12 @@ export default async function AdminProductsPage() {
       </div>
 
       {rows.length === 0 && <p className="mt-6 text-sm text-muted">No products yet.</p>}
+
+      <nav aria-label="Product admin pages" className="mt-6 flex justify-center gap-4 text-sm">
+        {page > 1 ? <Link href={`/admin/products?page=${page - 1}`} className="rounded border border-line px-4 py-2">Previous</Link> : <span className="px-4 py-2 text-muted">Previous</span>}
+        <span className="py-2 text-muted">Page {page}</span>
+        {hasNextPage ? <Link href={`/admin/products?page=${page + 1}`} className="rounded border border-line px-4 py-2">Next</Link> : <span className="px-4 py-2 text-muted">Next</span>}
+      </nav>
 
       {/* Phones: one card per product */}
       <ul className="mt-6 space-y-3 md:hidden">

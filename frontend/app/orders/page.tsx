@@ -5,8 +5,9 @@ import { getOrders } from "@/lib/actions/orders";
 import { formatPrice } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 
-export default async function OrdersPage() {
-  const orders = await getOrders();
+export default async function OrdersPage({ searchParams }: { searchParams: { page?: string } }) {
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const { orders, hasNextPage } = await getOrders(page);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:py-16">
@@ -98,6 +99,11 @@ export default async function OrdersPage() {
           })}
         </div>
       )}
+      <nav aria-label="Order pages" className="mt-6 flex justify-center gap-4 text-sm">
+        {page > 1 ? <Link href={`/orders?page=${page - 1}`} className="rounded border border-line px-4 py-2">Previous</Link> : <span className="px-4 py-2 text-muted">Previous</span>}
+        <span className="py-2 text-muted">Page {page}</span>
+        {hasNextPage ? <Link href={`/orders?page=${page + 1}`} className="rounded border border-line px-4 py-2">Next</Link> : <span className="px-4 py-2 text-muted">Next</span>}
+      </nav>
     </main>
   );
 }
