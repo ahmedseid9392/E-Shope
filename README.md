@@ -1,26 +1,38 @@
 <div align="center">
 
-# My Store
+# E-Shope
 
-**A full-stack single-store e-commerce application built with Next.js and Supabase.**
+**A full-stack single-store e-commerce application for shopping everyday goods in Ethiopia.**
 
-Customer storefront, product and order management, secure checkout, and an admin dashboard — with Chapa payment integration for Ethiopian Birr (ETB).
+Customer storefront, product and order management, checkout in Ethiopian Birr (ETB), and an admin dashboard — powered by Next.js and Supabase.
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_E--Shope-2ea44f?style=for-the-badge&logo=vercel&logoColor=white)](https://e-shope-asd.vercel.app/)
+
+[![Next.js](https://img.shields.io/badge/Next.js-14.2-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Backend-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Chapa](https://img.shields.io/badge/Payments-Chapa-1A73E8)](https://developer.chapa.co/)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 
 </div>
 
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#technology-stack">Technology</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#getting-started">Getting started</a> ·
-  <a href="#deployment">Deployment</a>
+  <a href="#deployment">Deployment</a> ·
+  <a href="https://e-shope-asd.vercel.app/">Live demo</a>
 </p>
 
 ---
 
 ## Overview
 
-My Store is a single-store e-commerce application. The Next.js application provides the storefront, administrative interface, and server-side application logic. Supabase provides PostgreSQL and authentication, while Chapa handles payment initialization and verification.
+E-Shope is a single-store e-commerce application. The Next.js application provides the storefront, administrative interface, and server-side application logic. Supabase provides PostgreSQL and authentication, while Chapa handles payment initialization and verification.
 
 The repository's `backend/` directory contains Supabase configuration, database migrations, and seed data. It is not a separate Express or Node.js API server.
 
@@ -63,49 +75,26 @@ The repository's `backend/` directory contains Supabase configuration, database 
 
 ## Screenshots
 
-Add screenshots captured from the running application to `docs/screenshots/`. The screenshot files are not included in the supplied project archive.
-
-Suggested screenshots:
-
-| Screen | Suggested filename |
-|---|---|
-| Storefront / home page | `storefront.png` |
-| Product catalog | `products.png` |
-| Product details | `product-details.png` |
-| Shopping cart | `cart.png` |
-| Checkout | `checkout.png` |
-| Admin dashboard | `admin-dashboard.png` |
-| Admin product management | `admin-products.png` |
-
-After adding the image files, uncomment and update the relevant Markdown image references below:
-
-<!--
 ### Storefront
 
-![Storefront](docs/screenshots/storefront.png)
+<p align="center">
+  <img src="docs/screenshots/storefront.PNG" alt="E-Shope storefront homepage" width="100%">
+</p>
 
-### Product catalog
+<details>
+<summary>View more storefront screenshots</summary>
 
-![Product catalog](docs/screenshots/products.png)
-
-### Product details
-
-![Product details](docs/screenshots/product-details.png)
-
-### Shopping cart and checkout
-
-![Shopping cart](docs/screenshots/cart.png)
-
-![Checkout](docs/screenshots/checkout.png)
-
-### Admin dashboard
-
-![Admin dashboard](docs/screenshots/admin-dashboard.png)
-
-### Admin product management
-
-![Admin product management](docs/screenshots/admin-products.png)
--->
+<table>
+  <tr>
+    <td align="center"><strong>Product catalog</strong><br><img src="docs/screenshots/products.PNG" alt="Product catalog" width="420"></td>
+    <td align="center"><strong>Product details</strong><br><img src="docs/screenshots/product-details.PNG" alt="Product details" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Shopping cart</strong><br><img src="docs/screenshots/cart.PNG" alt="Shopping cart" width="420"></td>
+    <td align="center"><strong>Checkout</strong><br><img src="docs/screenshots/checkout.PNG" alt="Checkout" width="420"></td>
+  </tr>
+</table>
+</details>
 
 Before committing screenshots, remove or obscure private information such as customer names, email addresses, phone numbers, delivery addresses, order identifiers, and credentials.
 
@@ -167,10 +156,10 @@ The application follows a Next.js full-stack architecture. Pages and UI componen
 
 ## Repository Structure
 
-The supplied archive contains the frontend as `front.zip`. Extract it into a directory named `frontend/` at the repository root so the project has this structure:
+The repository is organized into a Next.js frontend, Supabase backend configuration, and project documentation:
 
 ```text
-my-store/
+E-Shope/
 ├── frontend/
 │   ├── app/
 │   ├── components/
@@ -213,14 +202,8 @@ my-store/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-cd my-store
-```
-
-If you are starting from the supplied archive, extract `front.zip` into `frontend/`:
-
-```powershell
-Expand-Archive -Path .\front.zip -DestinationPath .\frontend
+git clone https://github.com/ahmedseid9392/E-Shope.git
+cd E-Shope
 ```
 
 ### 2. Start the local Supabase environment
@@ -308,6 +291,8 @@ docker compose down
 See [`docker/README.md`](docker/README.md) and [`docs/deployment.md`](docs/deployment.md) for additional details.
 
 ## Deployment
+
+The application is live at **[e-shope-asd.vercel.app](https://e-shope-asd.vercel.app/)**.
 
 ### Vercel — Next.js application
 
